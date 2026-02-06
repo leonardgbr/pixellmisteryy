@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Mystery | Educational Game</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --accent-primary: #8b5cf6; /* Deep Purple */
+            --accent-secondary: #06b6d4; /* Electric Cyan */
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --danger: #ef4444;
+            --success: #22c55e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at top right, #1e1b4b, transparent),
+                              radial-gradient(circle at bottom left, #164e63, transparent);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            max-width: 500px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+
+        #progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Game Card - Glassmorphism */
+        .game-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        /* Image Display Area */
+        .image-viewport {
+            width: 100%;
+            aspect-ratio: 1/1;
+            background: #000;
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            position: relative;
+            border: 2px solid rgba(255, 255, 255, 0.05);
+        }
+
+        #pixel-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: filter 0.5s ease;
+        }
+
+        /* UI Elements */
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--accent-secondary);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 20px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-primary);
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), #6d28d9);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Summary Screen */
+        #summary-screen {
+            display: none;
+        }
+
+        .final-score {
+            font-size: 3rem;
+            background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        /* Particles */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: var(--accent-secondary);
+            border-radius: 2px;
+            animation: fall 3s linear forwards;
+            pointer-events: none;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+
+        @media (max-width: 480px) {
+            .game-card { padding: 1.5rem; }
+            .btn-group { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="progress-container">
+        <div id="progress-fill"></div>
+    </div>
+
+    <div id="game-screen" class="game-card">
+        <div class="stats">
+            <span id="level-indicator">LEVEL: 1/5</span>
+            <span id="score-indicator">SCORE: 0</span>
+        </div>
+
+        <div class="image-viewport">
+            <img id="pixel-image" src="" alt="Mystery Object">
+        </div>
+
+        <input type="text" id="guess-input" placeholder="Apa nama benda ini?" autocomplete="off">
+        
+        <div class="btn-group">
+            <button class="btn-secondary" onclick="reduceBlur()">Pertajam (-20 PTS)</button>
+            <button class="btn-primary" onclick="checkAnswer()">Tebak</button>
+        </div>
+    </div>
+
+    <div id="summary-screen" class="game-card">
+        <h2 style="margin-bottom: 1rem;">Misi Selesai!</h2>
+        <p style="color: var(--text-dim); margin-bottom: 0.5rem;">Total Skor Anda:</p>
+        <div class="final-score" id="total-score">0</div>
+        <p id="rank-text" style="margin: 1.5rem 0; font-style: italic;"></p>
+        <button class="btn-primary" style="width: 100%" onclick="resetGame()">Main Lagi</button>
+    </div>
+
+    <script>
+        // Data Game - Bisa ditambah sesuai kebutuhan
+        const gameData = [
+            { 
+                answer: "apel", 
+                img: "https://unsplash.com/photos/a-red-apple-sitting-on-top-of-a-white-table-IouQwx9maxc",
+                hint: "Buah berwarna merah"
+            },
+            { 
+                answer: "menara eiffel", 
+                img: "https://images.unsplash.com/photo-1511739001486-6bfe10ce785f?w=500&q=80",
+                hint: "Ikon kota Paris"
+            },
+            { 
+                answer: "kucing", 
+                img: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=500&q=80",
+                hint: "Hewan peliharaan populer"
+            },
+            { 
+                answer: "astronot", 
+                img: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=500&q=80",
+                hint: "Orang yang pergi ke luar angkasa"
+            },
+            { 
+                answer: "pizza", 
+                img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500&q=80",
+                hint: "Makanan khas Italia"
+            }
+        ];
+
+        let currentLevel = 0;
+        let score = 0;
+        let currentBlur = 40;
+        let levelScore = 100;
+
+        const imgElement = document.getElementById('pixel-image');
+        const inputElement = document.getElementById('guess-input');
+        const gameCard = document.getElementById('game-screen');
+        const progressFill = document.getElementById('progress-fill');
+
+        function initLevel() {
+            const data = gameData[currentLevel];
+            currentBlur = 40;
+            levelScore = 100;
+            imgElement.src = data.img;
+            imgElement.style.filter = `blur(${currentBlur}px)`;
+            inputElement.value = "";
+            document.getElementById('level-indicator').innerText = `LEVEL: ${currentLevel + 1}/${gameData.length}`;
+            updateProgress();
+        }
+
+        function reduceBlur() {
+            if (currentBlur > 0) {
+                currentBlur -= 10;
+                levelScore -= 20;
+                imgElement.style.filter = `blur(${currentBlur}px)`;
+                
+                // Animasi kecil saat pertajam
+                imgElement.style.transform = "scale(1.05)";
+                setTimeout(() => imgElement.style.transform = "scale(1)", 200);
+            }
+        }
+
+        function checkAnswer() {
+            const userGuess = inputElement.value.toLowerCase().trim();
+            const correctAnswer = gameData[currentLevel].answer.toLowerCase();
+
+            if (userGuess === correctAnswer) {
+                createConfetti();
+                score += Math.max(levelScore, 10);
+                document.getElementById('score-indicator').innerText = `SCORE: ${score}`;
+                
+                // Transisi ke clear
+                imgElement.style.filter = "blur(0px)";
+                
+                setTimeout(() => {
+                    if (currentLevel < gameData.length - 1) {
+                        currentLevel++;
+                        initLevel();
+                    } else {
+                        showSummary();
+                    }
+                }, 1200);
+            } else {
+                // Shake effect on wrong answer
+                gameCard.classList.add('shake');
+                inputElement.style.borderColor = 'var(--danger)';
+                setTimeout(() => {
+                    gameCard.classList.remove('shake');
+                    inputElement.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+                }, 500);
+            }
+        }
+
+        function updateProgress() {
+            const percent = ((currentLevel) / gameData.length) * 100;
+            progressFill.style.width = `${percent}%`;
+        }
+
+        function showSummary() {
+            progressFill.style.width = "100%";
+            gameCard.style.display = "none";
+            document.getElementById('summary-screen').style.display = "block";
+            document.getElementById('total-score').innerText = score;
+            
+            let rank = "";
+            if (score >= 450) rank = "🏆 Master Detective!";
+            else if (score >= 300) rank = "🧐 Sharp Eye";
+            else rank = "👶 Pixel Novice";
+            document.getElementById('rank-text').innerText = rank;
+        }
+
+        function resetGame() {
+            currentLevel = 0;
+            score = 0;
+            document.getElementById('score-indicator').innerText = `SCORE: 0`;
+            document.getElementById('summary-screen').style.display = "none";
+            gameCard.style.display = "block";
+            initLevel();
+        }
+
+        function createConfetti() {
+            for (let i = 0; i < 30; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = Math.random() > 0.5 ? 'var(--accent-primary)' : 'var(--accent-secondary)';
+                confetti.style.animationDuration = (Math.random() * 2 + 1) + 's';
+                confetti.style.opacity = Math.random();
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 3000);
+            }
+        }
+
+        // Enter key support
+        inputElement.addEventListener("keyup", (event) => {
+            if (event.key === "Enter") checkAnswer();
+        });
+
+        // Start the game
+        initLevel();
+    </script>
+</body>
+</html> 
